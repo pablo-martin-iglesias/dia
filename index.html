@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Día">
+<title>Día</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<button class="menu-btn" id="menuBtn" aria-label="Abrir menú" aria-expanded="false">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M9 16h10"/></svg>
+</button>
+
+<nav class="drawer" id="drawer" aria-label="Menú" hidden>
+  <div class="drawer-scrim" data-close></div>
+  <div class="drawer-panel">
+    <button class="drawer-item" data-go="hoy"><span>Hoy</span><small>el día en bloques</small></button>
+    <button class="drawer-item" data-go="tareas"><span>Tareas</span><small>añadir y ver</small></button>
+    <button class="drawer-item" data-go="focus"><span>Focus</span><small>pomodoro y estadística</small></button>
+    <p class="drawer-sync" id="syncState"></p>
+  </div>
+</nav>
+
+<main id="app">
+  <!-- HOY -->
+  <section class="view" id="view-hoy" hidden>
+    <header class="head">
+      <div>
+        <h1 id="hoyTitulo">Hoy</h1>
+        <p class="sub" id="hoyFecha"></p>
+      </div>
+      <div class="daynav">
+        <button class="icon-btn" id="hoyPrev" aria-label="Día anterior"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="icon-btn" id="hoyNext" aria-label="Día siguiente"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </header>
+    <div class="timeline" id="timeline"></div>
+  </section>
+
+  <!-- TAREAS -->
+  <section class="view" id="view-tareas" hidden>
+    <header class="head"><div><h1>Tareas</h1><p class="sub">hablas con Illo y aparecen solas</p></div></header>
+    <form class="form" id="taskForm" autocomplete="off">
+      <input class="field big" id="fTitulo" placeholder="Qué toca hacer" required maxlength="80" enterkeyhint="done">
+      <div class="row3">
+        <label class="field-wrap"><span>Día</span><input class="field" type="date" id="fFecha" required></label>
+        <label class="field-wrap"><span>Desde</span><input class="field" type="time" id="fInicio" required></label>
+        <label class="field-wrap"><span>Hasta</span><input class="field" type="time" id="fFin" required></label>
+      </div>
+      <div class="swatches" id="fColores" role="radiogroup" aria-label="Color"></div>
+      <button class="btn primary" type="submit">Añadir al día</button>
+    </form>
+    <div id="taskList"></div>
+    <details class="conn" id="conn">
+      <summary>Conexión con la hoja</summary>
+      <label class="field-wrap"><span>Dirección del script</span><input class="field" id="cUrl" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url" autocapitalize="off" autocorrect="off"></label>
+      <label class="field-wrap"><span>Clave</span><input class="field" id="cToken" placeholder="la que pusiste en el script" autocapitalize="off" autocorrect="off"></label>
+      <button class="btn" id="cSave" type="button">Guardar y sincronizar</button>
+      <p class="sub" id="cEstado"></p>
+    </details>
+  </section>
+
+  <!-- FOCUS -->
+  <section class="view" id="view-focus" hidden>
+    <header class="head"><div><h1>Focus</h1><p class="sub" id="focusModo"></p></div></header>
+    <div class="timer" id="timer">
+      <div class="time" id="timeText" aria-live="off">25:00</div>
+      <div class="chips" id="durChips" role="radiogroup" aria-label="Duración"></div>
+      <button class="task-chip" id="taskChip" type="button"></button>
+      <div class="timer-btns">
+        <button class="btn primary grow" id="tMain">Empezar</button>
+        <button class="btn" id="tStop" hidden>Terminar</button>
+      </div>
+    </div>
+
+    <div class="seg" role="tablist">
+      <button role="tab" id="segDia" aria-selected="true">Día</button>
+      <button role="tab" id="segSemana" aria-selected="false">Semana</button>
+    </div>
+    <div id="stats"></div>
+  </section>
+</main>
+
+<div class="sheet-wrap" id="sheet" hidden>
+  <div class="drawer-scrim" data-close-sheet></div>
+  <div class="sheet" id="sheetBody"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
