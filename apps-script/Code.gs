@@ -5,6 +5,8 @@
  *   focus  : id | fecha | inicio | minutos | tarea
  *   ordenes: id | orden | minutos | tarea | estado
  * Illo (o tú) escribe filas en `tareas` y `ordenes`; la app lee y escribe aquí.
+ * Además devuelve las reuniones de los calendarios que tienes marcados en Google Calendar (de ayer a 14 días),
+ * para que salgan en el día. Si la reunión está en otra cuenta, suscríbete a ese calendario desde esta cuenta.
  * Antes de implementar: Configuración del proyecto > Propiedades del script > CLAVE = una contraseña larga.
  */
 var HOJAS = {
@@ -44,6 +46,34 @@ function leer(nombre) {
   });
 }
 
+// Reuniones con hora (sin las de día entero) de los calendarios visibles. Si no hay permiso de Calendar, no rompe nada.
+function eventos() {
+  try {
+    var desde = new Date(); desde.setHours(0, 0, 0, 0); desde.setDate(desde.getDate() - 1);
+    var hasta = new Date(desde.getTime() + 16 * 864e5), out = [];
+    CalendarApp.getAllCalendars().forEach(function (cal) {
+      if (!cal.isSelected() || cal.isHidden()) return;
+      cal.getEvents(desde, hasta).forEach(function (ev) {
+        if (ev.isAllDayEvent()) return;
+        var est = ev.getMyStatus && ev.getMyStatus();
+        if (est === CalendarApp.GuestStatus.NO) return;
+        var ini = ev.getStartTime(), fin = ev.getEndTime();
+        var texto = [ev.getLocation() || '', ev.getDescription() || ''].join(' ');
+        var m = texto.match(/https:\/\/(meet\.google\.com\/[a-z0-9-]+|[\w.-]*zoom\.us\/j\/[^\s<>"]+)/i);
+        out.push({
+          id: 'cal-' + ev.getId() + '-' + ini.getTime(), titulo: ev.getTitle(), calendario: cal.getName(),
+          fecha: Utilities.formatDate(ini, tz(), 'yyyy-MM-dd'), inicio: Utilities.formatDate(ini, tz(), 'HH:mm'),
+          fin: Utilities.formatDate(fin, tz(), 'yyyy-MM-dd') === Utilities.formatDate(ini, tz(), 'yyyy-MM-dd') ? Utilities.formatDate(fin, tz(), 'HH:mm') : '23:59',
+          enlace: m ? m[0] : ''
+        });
+      });
+    });
+    return out;
+  } catch (err) {
+    return [];
+  }
+}
+
 function doGet(e) {
   if (!clave() || e.parameter.token !== clave()) return out({ error: 'clave incorrecta' });
   var sh = SpreadsheetApp.getActive().getSheetByName('tareas');
@@ -60,7 +90,7 @@ function doGet(e) {
     if (!id) { id = Utilities.getUuid().slice(0, 8); SpreadsheetApp.getActive().getSheetByName('ordenes').getRange(o._fila, 1).setValue(id); }
     return { id: id, orden: txt(o.orden, 'x'), minutos: o.minutos, tarea: txt(o.tarea, 'x') };
   });
-  return out({ tareas: tareas, focus: focus, ordenes: ordenes });
+  return out({ tareas: tareas, focus: focus, ordenes: ordenes, eventos: eventos() });
 }
 
 function doPost(e) {
