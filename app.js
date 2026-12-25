@@ -23,7 +23,6 @@ const COLORS = { coral: '#ff6b5e', ambar: '#ffb547', lima: '#c6f24e', menta: '#4
 const KEYS = Object.keys(COLORS);
 const ALIAS = { rojo: 'coral', naranja: 'ambar', amarillo: 'ambar', verde: 'lima', azul: 'cielo', morado: 'violeta', lila: 'violeta', turquesa: 'menta', beige: 'arena', blanco: 'arena', rosado: 'rosa' };
 function colorOf(t) {
-  if (t.cal) return COLORS.cielo;
   const c = String(t.color || '').trim().toLowerCase();
   if (COLORS[c]) return COLORS[c];
   if (COLORS[ALIAS[c]]) return COLORS[ALIAS[c]];
@@ -36,7 +35,7 @@ function colorOf(t) {
 const KEY = 'dia.v1';
 const DEMO = new URLSearchParams(location.search).has('demo');
 const blank = () => ({
-  tasks: [], events: [], sessions: [], outbox: [], orders: [],
+  tasks: [], sessions: [], outbox: [], orders: [],
   timer: { phase: 'focus', focusMin: 25, total: 1500, remaining: 1500, endsAt: null, startedAt: null, taskId: null, cycle: 0 },
   cfg: { url: '', token: '', last: 0, err: '' },
 });
@@ -59,8 +58,7 @@ const changed = () => { save(); render(); scheduleSync(); };
 function addTask(t) { S.tasks.push(t); S.outbox.push({ t: 'task', task: t }); changed(); }
 function updateTask(id, patch) { const t = S.tasks.find(x => x.id === id); if (!t) return; Object.assign(t, patch); S.outbox.push({ t: 'task', task: t }); changed(); }
 function delTask(id) { S.tasks = S.tasks.filter(x => x.id !== id); S.outbox.push({ t: 'del', id }); changed(); }
-// Las reuniones del Google Calendar (las trae el script) salen en el día como bloques de solo lectura
-const dayTasks = d => S.tasks.concat(S.events || []).filter(t => t.fecha === d).sort((a, b) => toMin(a.inicio) - toMin(b.inicio));
+const dayTasks = d => S.tasks.filter(t => t.fecha === d).sort((a, b) => toMin(a.inicio) - toMin(b.inicio));
 
 /* ───────── vista Hoy ───────── */
 const HOUR = 124;
@@ -92,7 +90,7 @@ function renderHoy() {
   for (const p of placed) {
     const top = y(p.a), h = Math.max(40, (p.b - p.a) / 60 * HOUR - 4), short = h < 70;
     const w = 100 / p.n;
-    html += `<button class="block${short ? ' short' : ''}${p.t.hecha ? ' done' : ''}${p.t.cal ? ' cal' : ''}" data-id="${esc(p.t.id)}" style="--c:${colorOf(p.t)};top:${top + 2}px;height:${h}px;left:calc(${p.col * w}% + ${p.col ? 4 : 0}px);width:calc(${w}% - ${p.n > 1 ? 4 : 0}px)"><b>${esc(p.t.titulo)}</b><small>${p.t.inicio}–${p.t.fin}${short ? '' : ' · ' + dur(p.b - p.a)}</small></button>`;
+    html += `<button class="block${short ? ' short' : ''}${p.t.hecha ? ' done' : ''}" data-id="${esc(p.t.id)}" style="--c:${colorOf(p.t)};top:${top + 2}px;height:${h}px;left:calc(${p.col * w}% + ${p.col ? 4 : 0}px);width:calc(${w}% - ${p.n > 1 ? 4 : 0}px)"><b>${esc(p.t.titulo)}</b><small>${p.t.inicio}–${p.t.fin}${short ? '' : ' · ' + dur(p.b - p.a)}</small></button>`;
   }
   // huecos libres entre tareas
   let maxEnd = placed.length ? placed[0].b : 0;
@@ -117,8 +115,6 @@ function scrollToNow(force) {
 function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').hidden = false; }
 function closeSheet() { $('#sheet').hidden = true; }
 function taskSheet(id) {
-  const ev = (S.events || []).find(x => x.id === id);
-  if (ev) return openSheet(`<h3>${esc(ev.titulo)}</h3><p>${fmtDay(ev.fecha, { weekday: 'long', day: 'numeric', month: 'long' })} · ${ev.inicio}–${ev.fin}</p><p class="sub">Del calendario${ev.calendario ? ' «' + esc(ev.calendario) + '»' : ''}. Se cambia en Google Calendar.</p>${ev.enlace ? `<a class="btn primary" href="${esc(ev.enlace)}" target="_blank" rel="noreferrer">Entrar a la reunión</a>` : ''}<button class="btn" data-act="focus" data-id="${esc(id)}">Empezar focus</button>`);
   const t = S.tasks.find(x => x.id === id); if (!t) return;
   openSheet(`<h3>${esc(t.titulo)}</h3><p>${fmtDay(t.fecha, { weekday: 'long', day: 'numeric', month: 'long' })} · ${t.inicio}–${t.fin}</p>
     <button class="btn primary" data-act="focus" data-id="${esc(id)}">Empezar focus</button>
@@ -298,7 +294,6 @@ async function sync() {
     const known = new Set(S.outbox.filter(o => o.t === 'task').map(o => o.task.id)), gone = new Set(S.outbox.filter(o => o.t === 'del').map(o => o.id));
     const mine = S.tasks.filter(t => known.has(t.id));
     S.tasks = (d.tareas || []).filter(t => t.id && t.titulo && !gone.has(t.id) && !known.has(t.id)).map(t => ({ id: String(t.id), titulo: String(t.titulo), fecha: String(t.fecha), inicio: String(t.inicio), fin: String(t.fin), color: t.color || '', hecha: ['si', 'sí', 'true', 'x', '1'].includes(String(t.hecha).toLowerCase()) })).concat(mine);
-    S.events = (d.eventos || []).filter(e => e.id && e.fecha && e.inicio).map(e => ({ id: String(e.id), titulo: String(e.titulo || '(sin título)'), fecha: String(e.fecha), inicio: String(e.inicio), fin: String(e.fin || e.inicio), color: 'cal', cal: true, hecha: false, calendario: String(e.calendario || ''), enlace: /^https:\/\//.test(e.enlace || '') ? String(e.enlace) : '' }));
     const have = new Set(S.sessions.map(s => s.id));
     (d.focus || []).forEach(f => { if (f.id && !have.has(String(f.id))) S.sessions.push({ id: String(f.id), date: String(f.fecha), start: +f.inicio || Date.parse(f.fecha + 'T12:00'), min: +f.minutos || 0, taskId: null, title: String(f.tarea || '') }); });
     for (const o of d.ordenes || []) runOrder(o);
